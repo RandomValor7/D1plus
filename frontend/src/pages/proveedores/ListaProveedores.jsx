@@ -1,8 +1,10 @@
 //Pantalla para consulta con búsqueda.
 
 import { useState } from "react";
-import { proveedores } from "../../data/datosPrueba";
+import { api } from "../../services/api";
+import useApi from "../../hooks/useApi";
 import Card from "../../components/ui/Card";
+import Carga from "../../components/ui/Carga";
 import SearchFilter from "../../components/ui/SearchFilter";
 import Table from "../../components/ui/Table";
 
@@ -15,8 +17,9 @@ const COLUMNAS = [
 ];
 
 export default function ListaProveedores() {
+    const { datos, cargando, error } = useApi(() => api.get("/proveedores"));
     const [busqueda, setBusqueda] = useState("");
-    const filas = proveedores.filter((p) =>
+    const filas = (datos ?? []).filter((p) =>
         p.nombre.toLowerCase().includes(busqueda.toLowerCase())
     );
     return (
@@ -26,7 +29,9 @@ export default function ListaProveedores() {
                 onChange={setBusqueda}
                 placeholder="Buscar proveedor..."
             />
-            <Table columnas={COLUMNAS} filas={filas} />
+            <Carga cargando={cargando} error={error}>
+                <Table columnas={COLUMNAS} filas={filas} />
+            </Carga>
         </Card>
     );
 }

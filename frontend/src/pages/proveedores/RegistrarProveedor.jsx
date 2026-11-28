@@ -1,6 +1,7 @@
 // Solo NIT y nombre son obligatorios, como en la base de datos aplica.
 
 import { useState } from "react";
+import { api } from "../../services/api";
 import { validarObligatorios } from "../../utils/validar";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
@@ -19,20 +20,29 @@ export default function RegistrarProveedor() {
     const [form, setForm] = useState(VACIO);
     const [errores, setErrores] = useState({});
     const [mensaje, setMensaje] = useState("");
+    const [errorApi, setErrorApi] = useState("");
     const cambiar = (e) =>
         setForm({ ...form, [e.target.name]: e.target.value });
-    function guardar(e) {
+    async function guardar(e) {
         e.preventDefault();
+        setMensaje("");
+        setErrorApi("");
         // Solo NIT y nombre son obligatorios
         const nuevos = validarObligatorios(form, ["nit", "nombre"]);
         setErrores(nuevos);
         if (Object.keys(nuevos).length > 0) return;
-        setForm(VACIO);
-        setMensaje("Proveedor registrado correctamente.");
+        try {
+            await api.post("/proveedores", form);
+            setForm(VACIO);
+            setMensaje("Proveedor registrado correctamente.");
+        } catch (err) {
+            setErrorApi(err.message);
+        }
     }
     return (
         <Card titulo="Registrar proveedor">
             {mensaje && <Alert tipo="exito">{mensaje}</Alert>}
+            {errorApi && <Alert tipo="error">{errorApi}</Alert>}
             <form onSubmit={guardar}>
                 <Input
                     etiqueta="NIT"
