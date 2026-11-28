@@ -1,12 +1,13 @@
 //El administrador registra usuarios (RF01). Valida que el correo no se repita.
 
 import { useState } from "react";
-import { ROLES } from "../../config/permisos";
-import { usuarios } from "../../data/datosPrueba";
+import { api } from "../../services/api";
+import useApi from "../../hooks/useApi";
 import { validarObligatorios } from "../../utils/validar";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
+import Carga from "../../components/ui/Carga";
 import Input from "../../components/ui/Input";
 import Select from "../../components/ui/Select";
 import StatusBadge from "../../components/ui/StatusBadge";
@@ -16,47 +17,65 @@ const VACIO = {
     nombre: "",
     correo: "",
     cargo: "",
-    rol: "",
+    id_rol: "",
     contrasena: "",
 };
 
 export default function RegistrarUsuario() {
-    const [lista, setLista] = useState(usuarios);
+    const { datos, cargando, error, recargar } = useApi(async () => {
+        const [usuarios, roles] = await Promise.all([
+            api.get("/usuarios"),
+            api.get("/roles"),
+        ]);
+        return { usuarios, roles };
+    });
     const [form, setForm] = useState(VACIO);
     const [errores, setErrores] = useState({});
     const [mensaje, setMensaje] = useState("");
+    const [errorApi, setErrorApi] = useState("");
     const cambiar = (e) =>
         setForm({ ...form, [e.target.name]: e.target.value });
-    function guardar(e) {
+    async function guardar(e) {
         e.preventDefault();
+        setMensaje("");
+        setErrorApi("");
         const nuevos = validarObligatorios(form, Object.keys(VACIO));
-        if (!nuevos.correo && lista.some((u) => u.correo === form.correo)) {
-            nuevos.correo = "Ya existe un usuario con ese correo";
-        }
         setErrores(nuevos);
         if (Object.keys(nuevos).length > 0) return;
-        setLista([
-            ...lista,
-            { id: lista.length + 1, ...form, estado: "Activo" },
-        ]);
-        setForm(VACIO);
-        setMensaje("Usuario registrado correctamente.");
+        try {
+            await api.post("/usuarios", form);
+            setForm(VACIO);
+            setMensaje("Usuario registrado correctamente.");
+            recargar();
+        } catch (err) {
+            setErrorApi(err.message);
+        }
     }
+    const roles = datos?.roles ?? [];
+    const nombreRol = (id) =>
+        roles.find((r) => r.id_rol === id)?.nombre_rol ?? id;
     const columnas = [
         { clave: "nombre", titulo: "Nombre" },
         { clave: "correo", titulo: "Correo" },
         { clave: "cargo", titulo: "Cargo" },
-        { clave: "rol", titulo: "Rol" },
+        {
+            clave: "id_rol",
+            titulo: "Rol",
+            render: (u) => nombreRol(u.id_rol),
+        },
         {
             clave: "estado",
             titulo: "Estado",
-            render: (u) => <StatusBadge estado={u.estado} />,
+            render: (u) => (
+                <StatusBadge estado={u.estado === 1 ? "Activo" : "Inactivo"} />
+            ),
         },
     ];
     return (
-        <>
+        <Carga cargando={cargando} error={error}>
             <Card titulo="Registrar usuario">
                 {mensaje && <Alert tipo="exito">{mensaje}</Alert>}
+                {errorApi && <Alert tipo="error">{errorApi}</Alert>}
                 <form onSubmit={guardar}>
                     <Input
                         etiqueta="Nombre completo"
@@ -82,10 +101,13 @@ export default function RegistrarUsuario() {
                     />
                     <Select
                         etiqueta="Rol"
-                        name="rol"
-                        opciones={Object.values(ROLES)}
-                        value={form.rol}
-                        error={errores.rol}
+                        name="id_rol"
+                        opciones={roles.map((r) => ({
+                            valor: r.id_rol,
+                            texto: r.nombre_rol,
+                        }))}
+                        value={form.id_rol}
+                        error={errores.id_rol}
                         onChange={cambiar}
                     />
                     <Input
@@ -98,16 +120,19 @@ export default function RegistrarUsuario() {
                     />
                     <div className="acciones">
                         <Button type="submit">Guardar</Button>
-                        <Button variante="secundario" onClick={() => setForm(VACIO)}>
+                        <Button
+                            variante="secundario"
+                            onClick={() => setForm(VACIO)}
+                        >
                             Cancelar
                         </Button>
                     </div>
                 </form>
             </Card>
             <Card titulo="Usuarios registrados">
-                <Table columnas={columnas} filas={lista} />
+                <Table columnas={columnas} filas={datos?.usuarios ?? []} />
             </Card>
-        </>
+        </Carga>
     );
 }
 
