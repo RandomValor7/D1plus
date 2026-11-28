@@ -1,26 +1,34 @@
-// Pagina para despachar pedidos aprobados.
-
 import { useState } from "react";
-import { pedidos } from "../../data/datosPrueba";
+import { api } from "../../services/api";
+import useApi from "../../hooks/useApi";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
+import Carga from "../../components/ui/Carga";
 import StatusBadge from "../../components/ui/StatusBadge";
 import Table from "../../components/ui/Table";
 
 export default function DespacharPedido() {
-    const [lista, setLista] = useState(pedidos);
+    const { datos, cargando, error, recargar } = useApi(() =>
+        api.get("/pedidos")
+    );
     const [mensaje, setMensaje] = useState("");
-    function despachar(id) {
-        setLista(
-            lista.map((p) => (p.id === id ? { ...p, estado: "Despachado" } : p))
-        );
-        setMensaje("Pedido #" + id + " despachado.");
+    const [errorApi, setErrorApi] = useState("");
+    async function despachar(id) {
+        setMensaje("");
+        setErrorApi("");
+        try {
+            await api.patch("/pedidos/" + id + "/despachar");
+            setMensaje("Pedido #" + id + " despachado.");
+            recargar();
+        } catch (err) {
+            setErrorApi(err.message);
+        }
     }
-    const aprobados = lista.filter((p) => p.estado === "Aprobado");
+    const aprobados = (datos ?? []).filter((p) => p.estado === "Aprobado");
     const columnas = [
-        { clave: "id", titulo: "N.º" },
-        { clave: "fecha", titulo: "Fecha" },
+        { clave: "id_pedido", titulo: "N.º" },
+        { clave: "fecha_pedido", titulo: "Fecha" },
         { clave: "proveedor", titulo: "Proveedor" },
         {
             clave: "estado",
@@ -31,19 +39,23 @@ export default function DespacharPedido() {
             clave: "accion",
             titulo: "",
             render: (p) => (
-                <Button onClick={() => despachar(p.id)}>Despachar</Button>
+                <Button onClick={() => despachar(p.id_pedido)}>Despachar</Button>
             ),
         },
     ];
     return (
         <Card titulo="Pedidos aprobados por despachar">
             {mensaje && <Alert tipo="exito">{mensaje}</Alert>}
-            <Table
-                columnas={columnas}
-                filas={aprobados}
-                vacio="No hay pedidos aprobados por despachar."
-            />
+            {errorApi && <Alert tipo="error">{errorApi}</Alert>}
+            <Carga cargando={cargando} error={error}>
+                <Table
+                    columnas={columnas}
+                    filas={aprobados}
+                    vacio="No hay pedidos aprobados por despachar."
+                />
+            </Carga>
         </Card>
     );
 }
+
 
