@@ -7,6 +7,7 @@ import MainLayout from "./components/layout/MainLayout";
 import ProtectedRoute from "./components/common/ProtectedRoute";
 import Login from "./pages/auth/Login";
 import RecuperarContrasena from "./pages/auth/RecuperarContrasena";
+import RestablecerContrasena from "./pages/auth/RestablecerContrasena";
 import DashboardPrincipal from "./pages/dashboard/DashboardPrincipal";
 import RegistrarUsuario from "./pages/usuarios/RegistrarUsuario";
 import AsignarRoles from "./pages/usuarios/AsignarRoles";
@@ -27,30 +28,28 @@ import ReporteVentas from "./pages/reportes/ReporteVentas";
 import ReporteInventario from "./pages/reportes/ReporteInventario";
 import ReporteAgotados from "./pages/reportes/ReporteAgotados";
 import ReporteRotacion from "./pages/reportes/ReporteRotacion";
-import ListaNotificaciones from
-  "./pages/notificaciones/ListaNotificaciones";
+import ListaNotificaciones from "./pages/notificaciones/ListaNotificaciones";
 import RegistroAuditoria from "./pages/auditoria/RegistroAuditoria";
 import HistorialOperaciones from "./pages/auditoria/HistorialOperaciones";
 
 // [ruta, roles que pueden entrar, pantalla]
-
 const RUTAS = [
   ["/dashboard", ACCESO.todos, DashboardPrincipal],
   ["/usuarios/registrar", ACCESO.usuarios, RegistrarUsuario],
   ["/usuarios/roles", ACCESO.usuarios, AsignarRoles],
   ["/inventario", ACCESO.inventario, InventarioGeneral],
-  ["/inventario/entrada", ACCESO.inventario, EntradaMercancia],
-  ["/inventario/salida", ACCESO.inventario, SalidaMercancia],
-  ["/inventario/actualizar", ACCESO.inventario, ActualizarInventario],
+  ["/inventario/entrada", ACCESO.moverInventario, EntradaMercancia],
+  ["/inventario/salida", ACCESO.moverInventario, SalidaMercancia],
+  ["/inventario/actualizar", ACCESO.moverInventario, ActualizarInventario],
   ["/ventas", ACCESO.ventas, HistorialVentas],
   ["/ventas/registrar", ACCESO.ventas, RegistrarVenta],
   ["/pedidos", ACCESO.pedidos, ListaPedidos],
-  ["/pedidos/crear", ACCESO.pedidos, CrearPedido],
-  ["/pedidos/aprobar", ACCESO.pedidos, AprobarPedido],
-  ["/pedidos/despachar", ACCESO.pedidos, DespacharPedido],
+  ["/pedidos/crear", ACCESO.pedir, CrearPedido],
+  ["/pedidos/aprobar", ACCESO.despachar, AprobarPedido],
+  ["/pedidos/despachar", ACCESO.despachar, DespacharPedido],
   ["/proveedores", ACCESO.proveedores, ListaProveedores],
-  ["/proveedores/registrar", ACCESO.proveedores, RegistrarProveedor],
-  ["/proveedores/devolucion", ACCESO.proveedores, RegistrarDevolucion],
+  ["/proveedores/registrar", ACCESO.registrarProveedor, RegistrarProveedor],
+  ["/proveedores/devolucion", ACCESO.devoluciones, RegistrarDevolucion],
   ["/reportes/ventas", ACCESO.reportes, ReporteVentas],
   ["/reportes/inventario", ACCESO.reportes, ReporteInventario],
   ["/reportes/agotados", ACCESO.reportes, ReporteAgotados],
@@ -69,6 +68,7 @@ export default function App() {
           path="/recuperar-contrasena"
           element={<RecuperarContrasena />}
         />
+        <Route path="/restablecer" element={<RestablecerContrasena />} />
       </Route>
       <Route
         element={
@@ -93,4 +93,3 @@ export default function App() {
     </Routes>
   );
 }
-
