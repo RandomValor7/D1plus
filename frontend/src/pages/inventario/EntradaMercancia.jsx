@@ -1,75 +1,93 @@
 // Aqui se registra la entrada de mercancía a una bodega (RF08).
 
 import { useState } from "react";
-import { bodegas, productos } from "../../data/datosPrueba";
+import { api } from "../../services/api";
+import useApi from "../../hooks/useApi";
 import { validarObligatorios } from "../../utils/validar";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
+import Carga from "../../components/ui/Carga";
 import Input from "../../components/ui/Input";
 import Select from "../../components/ui/Select";
 
-const VACIO = { producto: "", bodega: "", cantidad: "" };
-
-const OPCIONES_PRODUCTO = productos.map((p) => ({
-    valor: p.id,
-    texto: p.nombre,
-}));
+const VACIO = { id_producto: "", id_bodega: "", cantidad: "" };
 
 export default function EntradaMercancia() {
+    const { datos, cargando, error } = useApi(async () => {
+        const [productos, bodegas] = await Promise.all([
+            api.get("/productos"),
+            api.get("/bodegas"),
+        ]);
+        return { productos, bodegas };
+    });
     const [form, setForm] = useState(VACIO);
     const [errores, setErrores] = useState({});
     const [mensaje, setMensaje] = useState("");
+    const [errorApi, setErrorApi] = useState("");
     const cambiar = (e) =>
         setForm({ ...form, [e.target.name]: e.target.value });
-    function guardar(e) {
+    async function guardar(e) {
         e.preventDefault();
+        setMensaje("");
+        setErrorApi("");
         const nuevos = validarObligatorios(form, Object.keys(VACIO));
-        if (!nuevos.cantidad && Number(form.cantidad) <= 0) {
-            nuevos.cantidad = "Debe ser mayor a 0";
-        }
         setErrores(nuevos);
         if (Object.keys(nuevos).length > 0) return;
-        const producto = productos.find((p) => p.id === Number(form.producto));
-        setMensaje(
-            "Entrada registrada: " + form.cantidad + " unidades de " +
-            producto.nombre + " en " + form.bodega + "."
-        );
-        setForm(VACIO);
+        try {
+            await api.post("/movimientos/entrada", {
+                id_producto: Number(form.id_producto),
+                id_bodega: Number(form.id_bodega),
+                cantidad: Number(form.cantidad),
+            });
+            setForm(VACIO);
+            setMensaje("Entrada registrada correctamente.");
+        } catch (err) {
+            setErrorApi(err.message);
+        }
     }
     return (
-        <Card titulo="Registrar entrada de mercancía">
-            {mensaje && <Alert tipo="exito">{mensaje}</Alert>}
-            <form onSubmit={guardar}>
-                <Select
-                    etiqueta="Producto"
-                    name="producto"
-                    opciones={OPCIONES_PRODUCTO}
-                    value={form.producto}
-                    error={errores.producto}
-                    onChange={cambiar}
-                />
-                <Select
-                    etiqueta="Bodega"
-                    name="bodega"
-                    opciones={bodegas}
-                    value={form.bodega}
-                    error={errores.bodega}
-                    onChange={cambiar}
-                />
-                <Input
-                    etiqueta="Cantidad"
-                    type="number"
-                    name="cantidad"
-                    value={form.cantidad}
-                    error={errores.cantidad}
-                    onChange={cambiar}
-                />
-                <div className="acciones">
-                    <Button type="submit">Registrar entrada</Button>
-                </div>
-            </form>
-        </Card>
+        <Carga cargando={cargando} error={error}>
+            <Card titulo="Registrar entrada de mercancía">
+                {mensaje && <Alert tipo="exito">{mensaje}</Alert>}
+                {errorApi && <Alert tipo="error">{errorApi}</Alert>}
+                <form onSubmit={guardar}>
+                    <Select
+                        etiqueta="Producto"
+                        name="id_producto"
+                        opciones={(datos?.productos ?? []).map((p) => ({
+                            valor: p.id_producto,
+                            texto: p.nombre,
+                        }))}
+                        value={form.id_producto}
+                        error={errores.id_producto}
+                        onChange={cambiar}
+                    />
+                    <Select
+                        etiqueta="Bodega"
+                        name="id_bodega"
+                        opciones={(datos?.bodegas ?? []).map((b) => ({
+                            valor: b.id_bodega,
+                            texto: b.nombre,
+                        }))}
+                        value={form.id_bodega}
+                        error={errores.id_bodega}
+                        onChange={cambiar}
+                    />
+                    <Input
+                        etiqueta="Cantidad"
+                        type="number"
+                        name="cantidad"
+                        value={form.cantidad}
+                        error={errores.cantidad}
+                        onChange={cambiar}
+                    />
+                    <div className="acciones">
+                        <Button type="submit">Registrar entrada</Button>
+                    </div>
+                </form>
+            </Card>
+        </Carga>
     );
 }
 
