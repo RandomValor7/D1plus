@@ -25,7 +25,7 @@ export default function HistorialVentas() {
     // Solo administrador y gerente pueden anular (RF14)
     const puedeAnular = ACCESO.anularVentas.includes(usuario.rol);
     async function anular(id, justificacion) {
-        etMensaje("");
+        setMensaje("");
         setErrorApi("");
         try {
             await api.patch("/ventas/" + id + "/anular", {
