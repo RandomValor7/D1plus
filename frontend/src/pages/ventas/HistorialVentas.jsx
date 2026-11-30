@@ -28,8 +28,7 @@ export default function HistorialVentas() {
         setMensaje("");
         setErrorApi("");
         try {
-            await api.patch("/ventas/" + id + "/anular", {
-                id_usuario: usuario.id_usuario,
+            await api.patch("/ventas/" + id + "/anular", {        // Con este cambio la variable usuario se sigue usando en el archivo (para usuario.rol), así que no queda ningún aviso de variable sin usar.
                 justificacion,
             });
             setSeleccionada(null);

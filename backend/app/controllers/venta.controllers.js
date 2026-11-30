@@ -44,14 +44,16 @@ const create = async (req, res) => {
     }
 };
 
+//ahora id_usuario sale de req.usuario.id (el token, ya verificado por verificarToken), igual que hace registrar
 const anular = async (req, res) => {
     try {
         const { id } = req.params;
-        const requeridos = ["id_usuario", "justificacion"];
+        // El usuario sale del token, no del cuerpo de la peticion
+        const requeridos = ["justificacion"];
         if (faltanCampos(res, req.body, requeridos)) {
             return;
         }
-        const { id_usuario, justificacion } = req.body;
+        const { justificacion } = req.body;
         if (String(justificacion).length > 200) {
             return res.status(400).json({
                 mensaje: "La justificacion no puede superar 200 letras"
@@ -68,7 +70,7 @@ const anular = async (req, res) => {
                 mensaje: "La venta ya esta anulada"
             });
         }
-        await VentaModel.anular(id, id_usuario, justificacion);
+        await VentaModel.anular(id, req.usuario.id, justificacion);
         res.json({ mensaje: "Venta anulada" });
     } catch (error) {
         manejarError(res, error, "anular en venta");
